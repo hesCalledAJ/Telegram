@@ -25,10 +25,26 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
     }
 
     @Override
+    public void onRestored(Context context, int[] oldIds, int[] newIds) {
+        SharedPreferences prefs = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        for (int i = 0; i < Math.min(oldIds.length, newIds.length); i++) {
+            int oldId = oldIds[i];
+            int newId = newIds[i];
+            if (prefs.contains("account_" + oldId)) editor.putInt("account_" + newId, prefs.getInt("account_" + oldId, -1));
+            if (prefs.contains("bot_" + oldId)) editor.putLong("bot_" + newId, prefs.getLong("bot_" + oldId, 0));
+            if (prefs.getBoolean("rendered_" + oldId, false)) editor.putBoolean("rendered_" + newId, true);
+            editor.remove("account_" + oldId).remove("bot_" + oldId).remove("rendered_" + oldId);
+        }
+        editor.apply();
+        super.onRestored(context, oldIds, newIds);
+    }
+
+    @Override
     public void onDeleted(Context context, int[] ids) {
         SharedPreferences.Editor editor = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE).edit();
         for (int id : ids) {
-            editor.remove("account_" + id).remove("bot_" + id);
+            editor.remove("account_" + id).remove("bot_" + id).remove("rendered_" + id);
             BotHomeWidgetSnapshotRenderer renderer = renderers.remove(id);
             if (renderer != null) renderer.release();
         }
@@ -65,7 +81,11 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         int account = prefs.getInt("account_" + appWidgetId, -1);
         long botId = prefs.getLong("bot_" + appWidgetId, 0);
         RemoteViews views = new RemoteViews(context.getPackageName(), org.telegram.messenger.R.layout.bot_home_widget);
-        Intent launch = new Intent(context, LaunchActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent launch = new Intent(context, LaunchActivity.class)
+                .setAction("com.tmessages.openchat.botwidget." + appWidgetId)
+                .putExtra("userId", botId)
+                .putExtra("currentAccount", account)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent click = PendingIntent.getActivity(context, appWidgetId, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(org.telegram.messenger.R.id.bot_home_widget_root, click);
 
@@ -78,8 +98,10 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         ApplicationLoader.postInitApplication();
         TLRPC.UserFull full = MessagesController.getInstance(account).getUserFull(botId);
         if (full == null || full.bot_profile_widget == null) {
-            views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "Widget data unavailable. Open the bot profile in Telegram.");
-            manager.updateAppWidget(appWidgetId, views);
+            if (!prefs.getBoolean("rendered_" + appWidgetId, false)) {
+                views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "Widget data unavailable. Open the bot profile in Telegram.");
+                manager.updateAppWidget(appWidgetId, views);
+            }
             return;
         }
 
