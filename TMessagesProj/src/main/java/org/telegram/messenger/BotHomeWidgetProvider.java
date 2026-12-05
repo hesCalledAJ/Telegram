@@ -36,6 +36,9 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
             if (prefs.contains("bot_" + oldId)) editor.putLong("bot_" + newId, prefs.getLong("bot_" + oldId, 0));
             if (prefs.getBoolean("rendered_" + oldId, false)) editor.putBoolean("rendered_" + newId, true);
             editor.remove("account_" + oldId).remove("bot_" + oldId).remove("rendered_" + oldId);
+            fullUserRequests.remove(oldId);
+            BotHomeWidgetSnapshotRenderer renderer = renderers.remove(oldId);
+            if (renderer != null) renderer.release();
         }
         editor.apply();
         super.onRestored(context, oldIds, newIds);
