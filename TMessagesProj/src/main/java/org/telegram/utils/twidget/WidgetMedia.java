@@ -988,6 +988,7 @@ public final class WidgetMedia {
             if (!entry.profile || entry.account != account || entry.botId != botId) continue;
             applyData(entry, text(chatData), entry.publicData);
         }
+        org.telegram.messenger.BotHomeWidgetProvider.refreshBot(account, botId);
     }
 
     /** A widget in a list of inline results: no input reaches it (docs/sdk-v1.md §2.16). */
@@ -1264,6 +1265,7 @@ public final class WidgetMedia {
             full.bot_profile_widget.public_data = data;
             full.bot_profile_widget.public_data_hash = hash;
         }
+        org.telegram.messenger.BotHomeWidgetProvider.refreshBot(account, botId);
     }
 
     /** UI: a shared widget's new shared state: every widget of it gets it, every message of it keeps it. */
