@@ -112,11 +112,12 @@ Android launcher
 - [x] Record the one-definition-per-bot protocol limitation.
 
 ### Step 1 — Standalone bitmap rendering proof
-- [ ] Give each launcher installation an independent profile-widget runtime identity.
-- [ ] Add a renderer host that activates the standalone profile widget and uses `WidgetSandboxPlayer.draw(Canvas)` into a bounded bitmap.
-- [ ] Verify loaded-frame readiness, dimensions, background/alpha, resize, data updates, engine restart, and release.
+- [x] Give each launcher installation an independent profile-widget runtime identity via `WidgetMedia.profileWidgetInstance(account, botId, widget, appWidgetId)`.
+- [x] Add `BotHomeWidgetSnapshotRenderer`, a host for the standalone profile runtime that draws `WidgetSandboxPlayer` into a bounded `Bitmap`.
+- [x] Implement loaded-frame gating, a 15-second fallback timeout, background fill, dimension/pixel caps, engine-death restart, callback ownership, and runtime cleanup.
+- [ ] Validate rendering, resize, data updates, engine restart, and release on a device or emulator.
 - [ ] Add focused tests or a debug-only proof surface where the repository's existing test infrastructure supports it.
-- [ ] Build the main Android module and record the exact result. If no build environment is available, state that rather than implying validation.
+- [ ] Build the main Android module and record the exact result. GitHub source operations do not provide a Gradle execution environment; do not imply a build passed.
 
 ### Step 2 — Android launcher integration
 - [ ] Add the generic `AppWidgetProvider`, `RemoteViews` layout, and `appwidget-provider` metadata.
@@ -159,6 +160,9 @@ Android launcher
 - The old `feature/bot-home-screen-widgets` branch was left untouched.
 - Confirmed the profile widget is already standalone in the client source and is the most defensible existing server-backed starting point.
 
-### Step 1 — In progress
-- Confirmed `WidgetSandboxPlayer.draw(Canvas, width)` paints the sandbox's published display list without requiring a View.
-- Next change: isolate profile runtimes per launcher instance and expose bitmap snapshots before adding the Android provider.
+### Step 1 — Code implemented; device/build validation pending
+- Added `WidgetMedia.profileWidgetInstance(..., appWidgetId)`. Its runtime URL now includes the launcher instance id, so each installed instance gets its own `Entry`, `WidgetSandboxMessage`, and player binding. Existing profile chat/public data semantics remain bot/user scoped.
+- Added `BotHomeWidgetSnapshotRenderer`, which starts the existing profile-widget runtime, paints through `WidgetSandboxPlayer.draw(Canvas, width)` into a bounded bitmap, waits for a loaded frame or a failure/timeout, and releases the exact runtime after callback delivery.
+- The snapshot renderer preserves the existing `WidgetMedia` request, storage, profile-update, and public-data plumbing. It does not create a message or use a message id as its identity.
+- Code review only so far. No Android build, emulator run, or device test has been performed; validation is still required.
+- Next: add the generic Android AppWidget provider and a configuration flow that selects a bot whose current `UserFull.bot_profile_widget` is available.
