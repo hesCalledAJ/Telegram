@@ -9,6 +9,10 @@ import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.os.Build;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -70,7 +74,7 @@ import java.util.List;
 public class BotProfileWidgetActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
     private static final int MENU_INFO = 1, MENU_CHAT = 2, MENU_SEARCH = 3, MENU_MUTE = 4, MENU_UNMUTE = 5, MENU_SHARE = 6,
-            MENU_STOP = 7, MENU_RESTART = 8, MENU_PRIVACY = 9, MENU_REPORT = 10;
+            MENU_STOP = 7, MENU_RESTART = 8, MENU_PRIVACY = 9, MENU_REPORT = 10, MENU_ADD_HOME = 11;
     private static final long OPEN_MS = 260, CLOSE_MS = 220, LOAD_WAIT_MS = 250;
     /**
      * A decelerate that keeps more of its way for the second half (72% at the middle, not 80%) and arrives still moving
@@ -176,6 +180,7 @@ public class BotProfileWidgetActivity extends BaseFragment implements Notificati
         menuItem.addSubItem(MENU_RESTART, R.drawable.msg_retry, LocaleController.getString(R.string.BotRestart));
         menuItem.addSubItem(MENU_PRIVACY, R.drawable.menu_privacy_policy, LocaleController.getString(R.string.BotPrivacyPolicy));
         menuItem.addSubItem(MENU_REPORT, R.drawable.msg_report, LocaleController.getString(R.string.ReportBot));
+        menuItem.addSubItem(MENU_ADD_HOME, R.drawable.msg_share, "Add to Home Screen");
         updateMenu();
 
         root = new RootLayout(context);
@@ -281,6 +286,8 @@ public class BotProfileWidgetActivity extends BaseFragment implements Notificati
             BotWebViewAttachedSheet.openPrivacy(currentAccount, userId);
         } else if (id == MENU_REPORT) {
             ReportBottomSheet.openChat(currentAccount, getContext(), BulletinFactory.of(this), userId);
+        } else if (id == MENU_ADD_HOME) {
+            pinHomeWidget();
         }
     }
 
