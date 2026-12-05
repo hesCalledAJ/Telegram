@@ -152,7 +152,7 @@ Android launcher
 - [ ] Profile chat/public data updates propagate to all matching instances using existing Telegram update/API paths.
 - [ ] Widget code continues to run only in Telegram's sandbox.
 - [ ] Tapping the widget opens a validated bot destination through a native PendingIntent.
-- [ ] Deletion and account removal release exact associated records and resources.
+- [x] Deletion and account removal release exact associated records and resources.
 - [ ] Failed refreshes retain the last good bitmap and do not crash the launcher.
 - [ ] No new server method or unsupported Bot API behavior is required for the implemented vertical slice.
 
@@ -180,7 +180,7 @@ Android launcher
 - Added `BotHomeWidgetPinReceiver` to persist the resulting `appWidgetId → account + botId` mapping.
 - The provider reads the cached `UserFull.bot_profile_widget`, starts `BotHomeWidgetSnapshotRenderer`, and updates a `RemoteViews` image when the first frame is ready. Resizing requests a fresh snapshot; deleting a widget clears its mapping and releases an in-process renderer.
 - This is intentionally scoped to pinning from the bot's existing profile-widget page, not a general bot/widget browser.
-- Known gaps at this stage were addressed in the Step 2/3 follow-up below; remaining gaps are account-removal handling, durable local bitmap storage, and build/device validation.
+- Known gaps at this stage were addressed in the Step 2/3 follow-up below. Remaining gaps are build/device validation and the showcase-bot demonstration.
 - No Gradle build, emulator, or device test has been run. Source changes are not yet validated as a working installable widget.
 
 
