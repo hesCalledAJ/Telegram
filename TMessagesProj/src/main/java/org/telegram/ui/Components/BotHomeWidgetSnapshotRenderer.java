@@ -19,8 +19,8 @@ public final class BotHomeWidgetSnapshotRenderer implements WidgetSandboxPlayer.
     }
 
     private static final long LOAD_TIMEOUT_MS = 15_000;
-    private static final int MAX_BITMAP_DIMENSION = 2048;
-    private static final long MAX_BITMAP_PIXELS = 4L * 1024 * 1024;
+    private static final int MAX_BITMAP_DIMENSION = 1024;
+    private static final long MAX_BITMAP_PIXELS = 160_000;
 
     private final int account;
     private final long botId;
