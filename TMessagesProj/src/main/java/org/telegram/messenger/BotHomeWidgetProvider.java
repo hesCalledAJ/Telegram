@@ -14,9 +14,11 @@ import org.telegram.ui.Components.BotHomeWidgetSnapshotRenderer;
 import org.telegram.ui.LaunchActivity;
 
 import java.util.HashMap;
+import java.util.Map;
 
 public final class BotHomeWidgetProvider extends AppWidgetProvider {
     private static final HashMap<Integer, BotHomeWidgetSnapshotRenderer> renderers = new HashMap<>();
+    private static final HashMap<Integer, Long> fullUserRequests = new HashMap<>();
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -44,6 +46,7 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         SharedPreferences.Editor editor = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE).edit();
         for (int id : ids) {
             editor.remove("account_" + id).remove("bot_" + id).remove("rendered_" + id);
+            fullUserRequests.remove(id);
             BotHomeWidgetSnapshotRenderer renderer = renderers.remove(id);
             if (renderer != null) renderer.release();
         }
@@ -53,6 +56,33 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
         updateWidget(context, manager, id);
+    }
+
+    public static void removeAccount(int account) {
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) return;
+        SharedPreferences prefs = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE);
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        SharedPreferences.Editor editor = prefs.edit();
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (!key.startsWith("account_") || !(entry.getValue() instanceof Integer) || (Integer) entry.getValue() != account) continue;
+            int id;
+            try { id = Integer.parseInt(key.substring(8)); } catch (NumberFormatException ignored) { continue; }
+            editor.remove(key).remove("bot_" + id).remove("rendered_" + id);
+            fullUserRequests.remove(id);
+            BotHomeWidgetSnapshotRenderer renderer = renderers.remove(id);
+            if (renderer != null) renderer.release();
+            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.bot_home_widget);
+            views.setTextViewText(R.id.bot_home_widget_status, "Telegram account signed out");
+            manager.updateAppWidget(id, views);
+        }
+        editor.apply();
+    }
+
+    private static boolean isStillBound(Context context, int appWidgetId, int account, long botId) {
+        SharedPreferences prefs = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE);
+        return prefs.getInt("account_" + appWidgetId, -1) == account && prefs.getLong("bot_" + appWidgetId, 0) == botId;
     }
 
     public static void refreshBot(int account, long botId) {
@@ -95,10 +125,30 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         }
 
         ApplicationLoader.postInitApplication();
-        TLRPC.UserFull full = MessagesController.getInstance(account).getUserFull(botId);
-        if (full == null || full.bot_profile_widget == null) {
+        MessagesController controller = MessagesController.getInstance(account);
+        TLRPC.UserFull full = controller.getUserFull(botId);
+        if (full == null) {
+            TLRPC.User bot = controller.getUser(botId);
+            long now = android.os.SystemClock.elapsedRealtime();
+            Long lastRequest = fullUserRequests.get(appWidgetId);
+            if (bot != null && (lastRequest == null || now - lastRequest > 30_000L)) {
+                fullUserRequests.put(appWidgetId, now);
+                controller.loadFullUser(bot, 0, true, loaded -> AndroidUtilities.runOnUIThread(() -> {
+                    fullUserRequests.remove(appWidgetId);
+                    if (isStillBound(context, appWidgetId, account, botId)) updateWidget(context, AppWidgetManager.getInstance(context), appWidgetId);
+                }));
+            }
             if (!prefs.getBoolean("rendered_" + appWidgetId, false)) {
-                views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "Widget data unavailable. Open the bot profile in Telegram.");
+                views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, bot == null
+                        ? "Open Telegram to load this bot's profile data."
+                        : "Loading bot widget data…");
+                manager.updateAppWidget(appWidgetId, views);
+            }
+            return;
+        }
+        if (full.bot_profile_widget == null) {
+            if (!prefs.getBoolean("rendered_" + appWidgetId, false)) {
+                views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "This bot does not currently provide a profile widget.");
                 manager.updateAppWidget(appWidgetId, views);
             }
             return;
