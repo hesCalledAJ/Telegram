@@ -936,9 +936,23 @@ public final class WidgetMedia {
      * included) is a new widget, on the same storage, keyed by (account, bot).
      */
     public static WidgetSandboxMessage profileWidget(int account, long botId, TL_bots.TL_botProfileWidget widget) {
+        return profileWidget(account, botId, widget, null);
+    }
+
+    /**
+     * A launcher installation's own runtime for the bot's standalone profile widget. The installation id keeps
+     * its player/session separate from the profile page and other installed instances of the same bot.
+     */
+    public static WidgetSandboxMessage profileWidgetInstance(int account, long botId, TL_bots.TL_botProfileWidget widget, int appWidgetId) {
+        if (appWidgetId < 0) return null;
+        return profileWidget(account, botId, widget, "home/" + appWidgetId);
+    }
+
+    private static WidgetSandboxMessage profileWidget(int account, long botId, TL_bots.TL_botProfileWidget widget, String instanceKey) {
         if (widget == null || widget.payload == null) return null;
         String url = URL_PREFIX + "profile/" + account + "/" + botId + "/" + Arrays.hashCode(widget.payload)
-                + "/" + (widget.can_query ? 1 : 0) + (widget.background_query ? 1 : 0);
+                + "/" + (widget.can_query ? 1 : 0) + (widget.background_query ? 1 : 0)
+                + (instanceKey == null ? "" : "/" + instanceKey);
         Entry entry = entries.get(url);
         if (entry == null) {
             entry = new Entry(url, account, botId, widget);
