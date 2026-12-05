@@ -18819,6 +18819,7 @@ public class MessagesController extends BaseController implements NotificationCe
                             getMessagesStorage().updateUserInfo(full, true);
                             getNotificationCenter().postNotificationName(NotificationCenter.userInfoDidLoad, update.bot_id, full);
                         }
+                        BotHomeWidgetProvider.refreshBot(currentAccount, update.bot_id);
                     } else if (baseUpdate instanceof TL_update.TL_updateBotProfileWidgetData) {
                         // The bot changed the chat state of its profile widget for this user: kept with the user's full
                         // info, given to the live page (setData).
