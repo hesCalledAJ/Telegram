@@ -128,7 +128,7 @@ Android launcher
 - [x] Handle deletion and resize-triggered re-render.
 - [x] Restore persisted account/bot mappings when Android restores widget IDs.
 - [x] Remove launcher mappings and release active renderers when an account is signed out or removed.
-- [x] Recover after process death/reboot by reloading missing cached bot profile data through the existing MessagesController request; retain the launcher's last successful RemoteViews snapshot while loading. Pin decline has no app callback in the platform API.
+- [x] Recover after process death/reboot when the bot user is cached but its UserFull is not, by reloading through the existing MessagesController request; retain the launcher's last successful RemoteViews snapshot while loading. If even the bot user is absent from local storage, the widget asks the user to open Telegram. Pin decline has no app callback in the platform API.
 
 ### Step 3 — Live updates
 - [x] Fan out `TL_updateBotProfileWidgetData` and profile public-data changes to all matching installed instances through `WidgetMedia`.
@@ -200,6 +200,6 @@ The modified client does not manufacture bot HTML or server state. The demonstra
 
 ### Step 2/3 — Account lifecycle and cold-start recovery
 - Added account cleanup to UserConfig.clearConfig(): widgets associated with the signed-out account lose their stored bot/account mapping, active renderers are released, and the launcher receives a signed-out state.
-- When Android asks the provider to refresh after process death or reboot and the bot's UserFull is not cached, the provider now requests it through the existing MessagesController.loadFullUser path. A successful response triggers a fresh snapshot only if the same widget ID is still mapped to the same account and bot.
+- When Android asks the provider to refresh after process death or reboot and the bot user is cached but its UserFull is not, the provider now requests it through the existing MessagesController.loadFullUser path. A successful response triggers a fresh snapshot only if the same widget ID is still mapped to the same account and bot. If the bot user itself is absent from local storage, the widget asks the user to open Telegram rather than guessing a bot identity.
 - Repeated cache misses are throttled per widget to avoid issuing a request on every resize/update. Existing launcher content is retained while a previously rendered widget is waiting for fresh data.
 - Source-level change only. Build, sign-out/reboot, and launcher verification remain pending.
