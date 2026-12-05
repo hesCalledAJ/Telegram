@@ -291,6 +291,19 @@ public class BotProfileWidgetActivity extends BaseFragment implements Notificati
         }
     }
 
+    private void pinHomeWidget() {
+        if (Build.VERSION.SDK_INT < 26 || getParentActivity() == null) return;
+        AppWidgetManager manager = AppWidgetManager.getInstance(getParentActivity());
+        if (!manager.isRequestPinAppWidgetSupported()) return;
+        ComponentName provider = new ComponentName(getParentActivity(), org.telegram.messenger.BotHomeWidgetProvider.class);
+        Intent callbackIntent = new Intent(getParentActivity(), org.telegram.messenger.BotHomeWidgetPinReceiver.class);
+        callbackIntent.putExtra("account", currentAccount);
+        callbackIntent.putExtra("bot_id", userId);
+        PendingIntent callback = PendingIntent.getBroadcast(getParentActivity(), (int) (userId ^ currentAccount), callbackIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+        manager.requestPinAppWidget(provider, null, callback);
+    }
+
     private void share(TLRPC.User user) {
         String username = user == null ? null : UserObject.getPublicUsername(user);
         if (TextUtils.isEmpty(username)) return;
