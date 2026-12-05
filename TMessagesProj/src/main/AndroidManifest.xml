@@ -686,6 +686,8 @@
 
         <receiver android:name=".BotHomeWidgetPinReceiver" android:exported="false" />
 
+        <receiver android:name=".BotHomeWidgetClickReceiver" android:exported="false" />
+
         <receiver android:name=".ContactsWidgetProvider" android:exported="false">
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/contacts_widget_info" />
