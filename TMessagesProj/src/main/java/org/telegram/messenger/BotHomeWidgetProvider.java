@@ -40,6 +40,26 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         updateWidget(context, manager, id);
     }
 
+    public static void refreshBot(int account, long botId) {
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) return;
+        SharedPreferences prefs = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE);
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        for (java.util.Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (!key.startsWith("bot_")) continue;
+            int id;
+            try {
+                id = Integer.parseInt(key.substring(4));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            if ((long) entry.getValue() == botId && prefs.getInt("account_" + id, -1) == account) {
+                updateWidget(context, manager, id);
+            }
+        }
+    }
+
     public static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
         SharedPreferences prefs = context.getSharedPreferences(BotHomeWidgetPinReceiver.PREFS, Context.MODE_PRIVATE);
         int account = prefs.getInt("account_" + appWidgetId, -1);
@@ -67,13 +87,15 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         float density = context.getResources().getDisplayMetrics().density;
         int width = Math.max(1, Math.round(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) * density));
         int height = Math.max(1, Math.round(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) * density));
-        views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "Loading");
-        manager.updateAppWidget(appWidgetId, views);
-
         BotHomeWidgetSnapshotRenderer old = renderers.remove(appWidgetId);
         if (old != null) old.release();
+        final BotHomeWidgetSnapshotRenderer[] holder = new BotHomeWidgetSnapshotRenderer[1];
         BotHomeWidgetSnapshotRenderer renderer = new BotHomeWidgetSnapshotRenderer(account, botId, appWidgetId, width, height, (bitmap, loaded, error) -> {
-            BotHomeWidgetSnapshotRenderer current = renderers.remove(appWidgetId);
+            if (renderers.get(appWidgetId) != holder[0]) {
+                if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+                return;
+            }
+            renderers.remove(appWidgetId);
             if (bitmap != null && loaded) {
                 RemoteViews result = new RemoteViews(context.getPackageName(), org.telegram.messenger.R.layout.bot_home_widget);
                 result.setImageViewBitmap(org.telegram.messenger.R.id.bot_home_widget_image, bitmap);
@@ -81,15 +103,19 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
                 result.setViewVisibility(org.telegram.messenger.R.id.bot_home_widget_status, android.view.View.GONE);
                 result.setOnClickPendingIntent(org.telegram.messenger.R.id.bot_home_widget_root, click);
                 manager.updateAppWidget(appWidgetId, result);
+                prefs.edit().putBoolean("rendered_" + appWidgetId, true).apply();
                 bitmap.recycle();
             } else {
-                RemoteViews result = new RemoteViews(context.getPackageName(), org.telegram.messenger.R.layout.bot_home_widget);
-                result.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, error == null ? "Widget could not be rendered" : error);
-                result.setOnClickPendingIntent(org.telegram.messenger.R.id.bot_home_widget_root, click);
-                manager.updateAppWidget(appWidgetId, result);
+                if (!prefs.getBoolean("rendered_" + appWidgetId, false)) {
+                    RemoteViews result = new RemoteViews(context.getPackageName(), org.telegram.messenger.R.layout.bot_home_widget);
+                    result.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, error == null ? "Widget could not be rendered" : error);
+                    result.setOnClickPendingIntent(org.telegram.messenger.R.id.bot_home_widget_root, click);
+                    manager.updateAppWidget(appWidgetId, result);
+                }
                 if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
             }
         });
+        holder[0] = renderer;
         renderers.put(appWidgetId, renderer);
         renderer.start(full.bot_profile_widget);
     }
