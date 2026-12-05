@@ -7,9 +7,9 @@
 
 ## 1. Mission
 
-Let a Telegram bot offer a widget that a user can install on the Android home screen. The widget is a bot-owned definition with its own state and lifecycle. Its identity must not depend on a Telegram message.
+Demonstrate one showcase bot's existing bot-profile widget as an Android home-screen widget in the modified Telegram client. This is a client-only showcase: no Telegram server, Bot API, or protocol changes. The widget is an existing bot-owned profile-widget definition; its identity must not depend on a Telegram message.
 
-A user should be able to discover the bot's offered widget, preview it, configure it where supported, and add an instance to the launcher. Each installed Android `appWidgetId` is a local instance. The bot owns the widget definition and its data; the client owns installation, configuration UI, rendering, persistence, Android lifecycle, and safe interactions.
+The demo flow starts on the showcase bot's existing profile-widget page. The user chooses **Add to Home Screen**; the client pins a generic Android widget associated with that bot. Each Android `appWidgetId` is a local launcher instance. The client owns pinning, rendering, persistence, Android lifecycle, and safe native actions.
 
 **This is not a message-pinning feature.** Do not use a message ID, chat ID, message-media object, or message lifecycle as the source of truth for a home-screen widget.
 
@@ -120,11 +120,13 @@ Android launcher
 - [ ] Build the main Android module and record the exact result. GitHub source operations do not provide a Gradle execution environment; do not imply a build passed.
 
 ### Step 2 — Android launcher integration
-- [ ] Add the generic `AppWidgetProvider`, `RemoteViews` layout, and `appwidget-provider` metadata.
-- [ ] Add a configuration/install flow that selects a bot with an available profile widget.
-- [ ] Persist `appWidgetId → account + botId + definition revision + local options`.
-- [ ] Render the initial snapshot and add a native tap action to open the bot.
-- [ ] Handle delete, resize, restore, reboot, account removal, and pin decline.
+- [x] Add the generic `AppWidgetProvider`, `RemoteViews` layout, and `appwidget-provider` metadata.
+- [x] Add a bot-profile **Add to Home Screen** action using Android's supported pin-widget request; no separate bot picker is needed for the showcase flow.
+- [x] Persist `appWidgetId → account + botId` in app-private preferences.
+- [x] Render the initial snapshot from the locally cached `UserFull.bot_profile_widget` using the existing sandbox renderer.
+- [ ] Make the widget tap open the specific bot profile/chat; current first pass opens Telegram only.
+- [x] Handle deletion and resize-triggered re-render.
+- [ ] Handle restore, account removal, reboot recovery, and pin decline explicitly.
 
 ### Step 3 — Live updates
 - [ ] Fan out `TL_updateBotProfileWidgetData` and profile public-data changes to all matching installed instances.
@@ -166,3 +168,14 @@ Android launcher
 - The snapshot renderer preserves the existing `WidgetMedia` request, storage, profile-update, and public-data plumbing. It does not create a message or use a message id as its identity.
 - Code review only so far. No Android build, emulator run, or device test has been performed; validation is still required.
 - Next: add the generic Android AppWidget provider and a configuration flow that selects a bot whose current `UserFull.bot_profile_widget` is available.
+
+
+### Step 2 — Launcher integration; first pass committed, validation pending
+- Added `BotHomeWidgetProvider` and `bot_home_widget.xml` / `bot_home_widget_info.xml`.
+- Registered the provider and pin callback receiver in the manifest.
+- Added **Add to Home Screen** to the existing bot profile widget menu. It uses `AppWidgetManager.requestPinAppWidget` and passes the current account and bot id through the system pin callback.
+- Added `BotHomeWidgetPinReceiver` to persist the resulting `appWidgetId → account + botId` mapping.
+- The provider reads the cached `UserFull.bot_profile_widget`, starts `BotHomeWidgetSnapshotRenderer`, and updates a `RemoteViews` image when the first frame is ready. Resizing requests a fresh snapshot; deleting a widget clears its mapping and releases an in-process renderer.
+- This is intentionally scoped to pinning from the bot's existing profile-widget page, not a general bot/widget browser.
+- Known gaps: the provider currently requires the full-user widget definition to be locally cached; the tap target currently opens Telegram rather than routing directly to the selected bot; there is no durable bitmap cache, restore/account-removal handling, or update fan-out yet. A process death after the initial snapshot is recoverable only if Telegram still has the bot profile data cached.
+- No Gradle build, emulator, or device test has been run. Source changes are not yet validated as a working installable widget.
