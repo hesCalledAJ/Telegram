@@ -169,7 +169,7 @@ Android launcher
 - Added `BotHomeWidgetSnapshotRenderer`, which starts the existing profile-widget runtime, paints through `WidgetSandboxPlayer.draw(Canvas, width)` into a bounded bitmap, waits for a loaded frame or a failure/timeout, and releases the exact runtime after callback delivery.
 - The snapshot renderer preserves the existing `WidgetMedia` request, storage, profile-update, and public-data plumbing. It does not create a message or use a message id as its identity.
 - Code review only so far. No Android build, emulator run, or device test has been performed; validation is still required.
-- Next: add the generic Android AppWidget provider and a configuration flow that selects a bot whose current `UserFull.bot_profile_widget` is available.
+- Next: validate the launcher flow and rendering on a real Android build/device.
 
 
 ### Step 2 — Launcher integration; first pass committed, validation pending
@@ -179,7 +179,7 @@ Android launcher
 - Added `BotHomeWidgetPinReceiver` to persist the resulting `appWidgetId → account + botId` mapping.
 - The provider reads the cached `UserFull.bot_profile_widget`, starts `BotHomeWidgetSnapshotRenderer`, and updates a `RemoteViews` image when the first frame is ready. Resizing requests a fresh snapshot; deleting a widget clears its mapping and releases an in-process renderer.
 - This is intentionally scoped to pinning from the bot's existing profile-widget page, not a general bot/widget browser.
-- Known gaps: the provider currently requires the full-user widget definition to be locally cached; the tap target currently opens Telegram rather than routing directly to the selected bot; there is no durable bitmap cache, restore/account-removal handling, or update fan-out yet. A process death after the initial snapshot is recoverable only if Telegram still has the bot profile data cached.
+- Known gaps at this stage were addressed in the Step 2/3 follow-up below; remaining gaps are account-removal handling, durable local bitmap storage, and build/device validation.
 - No Gradle build, emulator, or device test has been run. Source changes are not yet validated as a working installable widget.
 
 
