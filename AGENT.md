@@ -124,14 +124,16 @@ Android launcher
 - [x] Add a bot-profile **Add to Home Screen** action using Android's supported pin-widget request; no separate bot picker is needed for the showcase flow.
 - [x] Persist `appWidgetId → account + botId` in app-private preferences.
 - [x] Render the initial snapshot from the locally cached `UserFull.bot_profile_widget` using the existing sandbox renderer.
-- [ ] Make the widget tap open the specific bot profile/chat; current first pass opens Telegram only.
+- [x] Make the widget tap open the selected bot's chat using the existing `userId` / `currentAccount` launcher intent contract.
 - [x] Handle deletion and resize-triggered re-render.
-- [ ] Handle restore, account removal, reboot recovery, and pin decline explicitly.
+- [x] Restore persisted account/bot mappings when Android restores widget IDs.
+- [ ] Handle account removal and reboot recovery beyond Android's normal provider update callback. Pin decline has no app callback in the platform API.
 
 ### Step 3 — Live updates
-- [ ] Fan out `TL_updateBotProfileWidgetData` and profile public-data changes to all matching installed instances.
-- [ ] Persist state before rendering, coalesce rapid updates, and discard stale renders.
-- [ ] Keep the last valid bitmap and handle offline, unavailable bot, missing widget definition, or renderer failure.
+- [x] Fan out `TL_updateBotProfileWidgetData` and profile public-data changes to all matching installed instances through `WidgetMedia`.
+- [x] Refresh from the current cached `UserFull.bot_profile_widget`; discard stale render callbacks when a newer render has replaced the old one.
+- [x] Keep the launcher's last successful `RemoteViews` snapshot in place when a later refresh fails.
+- [ ] Verify update propagation and rapid-update behavior on a device. Public-data polling remains governed by the existing profile-widget lifecycle; this implementation does not add a new background polling service.
 
 ### Step 4 — Showcase bot and demonstration
 - [ ] Configure a showcase bot to expose a profile widget using supported existing Telegram behavior.
@@ -179,3 +181,13 @@ Android launcher
 - This is intentionally scoped to pinning from the bot's existing profile-widget page, not a general bot/widget browser.
 - Known gaps: the provider currently requires the full-user widget definition to be locally cached; the tap target currently opens Telegram rather than routing directly to the selected bot; there is no durable bitmap cache, restore/account-removal handling, or update fan-out yet. A process death after the initial snapshot is recoverable only if Telegram still has the bot profile data cached.
 - No Gradle build, emulator, or device test has been run. Source changes are not yet validated as a working installable widget.
+
+
+### Step 2/3 — Launcher and update fan-out follow-up
+- Widget taps now use Telegram's existing `userId` and `currentAccount` launch extras to open the selected bot chat.
+- Added Android widget-ID restoration mapping in `BotHomeWidgetProvider.onRestored`.
+- Added `BotHomeWidgetProvider.refreshBot(account, botId)`, called from the existing profile-definition, per-user chat-data, and shared public-data update paths. Matching installed instances request a fresh snapshot.
+- A stale renderer callback cannot remove or overwrite a newer render for the same `appWidgetId`.
+- A failed refresh leaves the previous successful launcher `RemoteViews` snapshot untouched. The first render still displays a diagnostic status if it cannot load.
+- Public-data refresh is still driven by Telegram's existing profile-widget polling lifecycle. No background poller or new network path was added.
+- Account removal cleanup, persistent bitmap storage across process death, actual launcher behavior, and build/device validation remain outstanding.
