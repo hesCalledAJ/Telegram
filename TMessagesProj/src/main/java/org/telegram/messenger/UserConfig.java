@@ -460,6 +460,7 @@ public class UserConfig extends BaseController {
     }
 
     public void clearConfig() {
+        BotHomeWidgetProvider.removeAccount(currentAccount);
         getPreferences().edit().clear().apply();
 
         sharingMyLocationUntil = 0;
