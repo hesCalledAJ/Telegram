@@ -191,3 +191,7 @@ Android launcher
 - A failed refresh leaves the previous successful launcher `RemoteViews` snapshot untouched. The first render still displays a diagnostic status if it cannot load.
 - Public-data refresh is still driven by Telegram's existing profile-widget polling lifecycle. No background poller or new network path was added.
 - Account removal cleanup, persistent bitmap storage across process death, actual launcher behavior, and build/device validation remain outstanding.
+
+
+### Showcase constraint
+The modified client does not manufacture bot HTML or server state. The demonstration bot must already have a profile-widget definition delivered in `UserFull.bot_profile_widget` through the existing Telegram protocol. No Bot API or server-side work has been added or is assumed. If the chosen bot does not expose that existing field, the widget cannot render from client changes alone.
