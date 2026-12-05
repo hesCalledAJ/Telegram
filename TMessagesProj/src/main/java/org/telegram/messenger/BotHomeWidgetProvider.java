@@ -11,7 +11,6 @@ import android.widget.RemoteViews;
 
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.BotHomeWidgetSnapshotRenderer;
-import org.telegram.ui.LaunchActivity;
 
 import java.util.HashMap;
 import java.util.Map;
