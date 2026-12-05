@@ -133,10 +133,10 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
             Long lastRequest = fullUserRequests.get(appWidgetId);
             if (bot != null && (lastRequest == null || now - lastRequest > 30_000L)) {
                 fullUserRequests.put(appWidgetId, now);
-                controller.loadFullUser(bot, 0, true, loaded -> AndroidUtilities.runOnUIThread(() -> {
+                controller.loadFullUser(bot, 0, true, loaded -> AndroidUtilities.runOnUIThread(() -> AndroidUtilities.runOnUIThread(() -> {
                     fullUserRequests.remove(appWidgetId);
                     if (isStillBound(context, appWidgetId, account, botId)) updateWidget(context, AppWidgetManager.getInstance(context), appWidgetId);
-                }));
+                })));
             }
             if (!prefs.getBoolean("rendered_" + appWidgetId, false)) {
                 views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, bot == null
@@ -147,10 +147,11 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
             return;
         }
         if (full.bot_profile_widget == null) {
-            if (!prefs.getBoolean("rendered_" + appWidgetId, false)) {
-                views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "This bot does not currently provide a profile widget.");
-                manager.updateAppWidget(appWidgetId, views);
-            }
+            views.setTextViewText(org.telegram.messenger.R.id.bot_home_widget_status, "This bot does not currently provide a profile widget.");
+            views.setViewVisibility(org.telegram.messenger.R.id.bot_home_widget_image, android.view.View.GONE);
+            views.setViewVisibility(org.telegram.messenger.R.id.bot_home_widget_status, android.view.View.VISIBLE);
+            manager.updateAppWidget(appWidgetId, views);
+            prefs.edit().putBoolean("rendered_" + appWidgetId, false).apply();
             return;
         }
 
