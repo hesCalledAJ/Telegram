@@ -54,7 +54,7 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
             } catch (NumberFormatException ignored) {
                 continue;
             }
-            if ((long) entry.getValue() == botId && prefs.getInt("account_" + id, -1) == account) {
+            if (entry.getValue() instanceof Long && ((Long) entry.getValue()) == botId && prefs.getInt("account_" + id, -1) == account) {
                 updateWidget(context, manager, id);
             }
         }
