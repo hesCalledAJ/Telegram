@@ -113,12 +113,12 @@ public final class BotHomeWidgetProvider extends AppWidgetProvider {
         int account = prefs.getInt("account_" + appWidgetId, -1);
         long botId = prefs.getLong("bot_" + appWidgetId, 0);
         RemoteViews views = new RemoteViews(context.getPackageName(), org.telegram.messenger.R.layout.bot_home_widget);
-        Intent launch = new Intent(context, LaunchActivity.class)
+        Intent launch = new Intent(context, BotHomeWidgetClickReceiver.class)
                 .setAction("com.tmessages.openchat.botwidget." + appWidgetId)
-                .putExtra("userId", botId)
-                .putExtra("currentAccount", account)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent click = PendingIntent.getActivity(context, appWidgetId, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                .putExtra(BotHomeWidgetClickReceiver.EXTRA_APP_WIDGET_ID, appWidgetId)
+                .putExtra(BotHomeWidgetClickReceiver.EXTRA_ACCOUNT, account)
+                .putExtra(BotHomeWidgetClickReceiver.EXTRA_BOT_ID, botId);
+        PendingIntent click = PendingIntent.getBroadcast(context, appWidgetId, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(org.telegram.messenger.R.id.bot_home_widget_root, click);
 
         if (account < 0 || botId <= 0) {
