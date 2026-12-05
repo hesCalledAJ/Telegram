@@ -127,7 +127,8 @@ Android launcher
 - [x] Make the widget tap open the selected bot's chat using the existing `userId` / `currentAccount` launcher intent contract.
 - [x] Handle deletion and resize-triggered re-render.
 - [x] Restore persisted account/bot mappings when Android restores widget IDs.
-- [ ] Handle account removal and reboot recovery beyond Android's normal provider update callback. Pin decline has no app callback in the platform API.
+- [x] Remove launcher mappings and release active renderers when an account is signed out or removed.
+- [x] Recover after process death/reboot by reloading missing cached bot profile data through the existing MessagesController request; retain the launcher's last successful RemoteViews snapshot while loading. Pin decline has no app callback in the platform API.
 
 ### Step 3 — Live updates
 - [x] Fan out `TL_updateBotProfileWidgetData` and profile public-data changes to all matching installed instances through `WidgetMedia`.
@@ -190,8 +191,15 @@ Android launcher
 - A stale renderer callback cannot remove or overwrite a newer render for the same `appWidgetId`.
 - A failed refresh leaves the previous successful launcher `RemoteViews` snapshot untouched. The first render still displays a diagnostic status if it cannot load.
 - Public-data refresh is still driven by Telegram's existing profile-widget polling lifecycle. No background poller or new network path was added.
-- Account removal cleanup, persistent bitmap storage across process death, actual launcher behavior, and build/device validation remain outstanding.
+- Account removal cleanup and missing-cache recovery are implemented. Android's launcher retains the last successful RemoteViews snapshot, so a second bitmap store is unnecessary. Actual launcher behavior and build/device validation remain outstanding.
 
 
 ### Showcase constraint
 The modified client does not manufacture bot HTML or server state. The demonstration bot must already have a profile-widget definition delivered in `UserFull.bot_profile_widget` through the existing Telegram protocol. No Bot API or server-side work has been added or is assumed. If the chosen bot does not expose that existing field, the widget cannot render from client changes alone.
+
+
+### Step 2/3 — Account lifecycle and cold-start recovery
+- Added account cleanup to UserConfig.clearConfig(): widgets associated with the signed-out account lose their stored bot/account mapping, active renderers are released, and the launcher receives a signed-out state.
+- When Android asks the provider to refresh after process death or reboot and the bot's UserFull is not cached, the provider now requests it through the existing MessagesController.loadFullUser path. A successful response triggers a fresh snapshot only if the same widget ID is still mapped to the same account and bot.
+- Repeated cache misses are throttled per widget to avoid issuing a request on every resize/update. Existing launcher content is retained while a previously rendered widget is waiting for fresh data.
+- Source-level change only. Build, sign-out/reboot, and launcher verification remain pending.
