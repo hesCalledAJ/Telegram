@@ -124,7 +124,7 @@ Android launcher
 - [x] Add a bot-profile **Add to Home Screen** action using Android's supported pin-widget request; no separate bot picker is needed for the showcase flow.
 - [x] Persist `appWidgetId → account + botId` in app-private preferences.
 - [x] Render the initial snapshot from the locally cached `UserFull.bot_profile_widget` using the existing sandbox renderer.
-- [x] Make the widget tap open the selected bot's chat using the existing `userId` / `currentAccount` launcher intent contract.
+- [x] Make the widget tap open the selected bot's chat through a private receiver that revalidates the widget ID, account mapping, active login, and bot identity before launching Telegram.
 - [x] Handle deletion and resize-triggered re-render.
 - [x] Restore persisted account/bot mappings when Android restores widget IDs.
 - [x] Remove launcher mappings and release active renderers when an account is signed out or removed.
@@ -185,7 +185,7 @@ Android launcher
 
 
 ### Step 2/3 — Launcher and update fan-out follow-up
-- Widget taps now use Telegram's existing `userId` and `currentAccount` launch extras to open the selected bot chat.
+- Widget taps now pass through a private receiver that checks the persisted appWidgetId/account/bot mapping, confirms the account is still activated, and verifies the target is still a bot before opening the chat with Telegram's existing userId and currentAccount extras.
 - Added Android widget-ID restoration mapping in `BotHomeWidgetProvider.onRestored`.
 - Added `BotHomeWidgetProvider.refreshBot(account, botId)`, called from the existing profile-definition, per-user chat-data, and shared public-data update paths. Matching installed instances request a fresh snapshot.
 - A stale renderer callback cannot remove or overwrite a newer render for the same `appWidgetId`.
